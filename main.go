@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"os"
 
-	"github.com/nexthink/k8shc/cmd/cron"
 	"github.com/nexthink/k8shc/cmd/flux"
 	"github.com/nexthink/k8shc/cmd/kubeclient"
 	"github.com/nexthink/k8shc/cmd/pods"
@@ -23,8 +22,9 @@ func main() {
 	includeStatefulSets := flag.Bool("getStatefulSets", false, "Check StatefulSets (default: false)")
 	includeDaemonSets := flag.Bool("getDaemonSets", false, "Check DaemonSets (default: false)")
 	checkUnhealthySTRUCT := flag.Bool("getUnhealthyPods", false, "Check for unhealthy pods and output json (default: false)")
-	fluxCheckAndList := flag.Bool("getFlux", false, "Check Flux resources (default: false)")
-	getCronJobs := flag.Bool("getCronJobs", false, "Check CronJobs (default: false)")
+	fluxCheckAndList := flag.Bool("getFlux", false, "Check Flux resources, both Kustomizations and HelmReleases (default: false)")
+	fluxKustomizations := flag.Bool("getFluxKustomizations", false, "Check Flux Kustomizations only (default: false)")
+	fluxHelmReleases := flag.Bool("getFluxHelmReleases", false, "Check Flux HelmReleases only (default: false)")
 	outputFormat := flag.String("outputFormat", "yaml", "Outpout format: json or yaml(default)")
 
 	flag.Parse()
@@ -37,7 +37,15 @@ func main() {
 	client := kubeclient.Connect()
 
 	if *fluxCheckAndList {
+		flux.ListFluxSTRUCT(config, *namespace, *outputFormat)
+	}
+
+	if *fluxKustomizations && !*fluxCheckAndList {
 		flux.ListKustomizationsSTRUCT(config, *namespace, *outputFormat)
+	}
+
+	if *fluxHelmReleases && !*fluxCheckAndList {
+		flux.ListHelmReleasesSTRUCT(config, *namespace, *outputFormat)
 	}
 
 	if *includeDeployments || *includeStatefulSets || *includeDaemonSets {
@@ -47,12 +55,9 @@ func main() {
 	if *checkUnhealthySTRUCT {
 		pods.ListUnhealthySTRUCT(client, *namespace, *outputFormat)
 	}
-	if *getCronJobs {
-		cron.ListCronJobs(client, *namespace, *outputFormat)
-	}
 
-	if !*getCronJobs && !*includeDeployments && !*includeStatefulSets && !*includeDaemonSets && !*checkUnhealthySTRUCT && !*fluxCheckAndList {
-		fmt.Println("No output selected. Use --getDeployments, --getStatefulSets, --getDaemonSets, --getUnhealthyPods, or --getFlux.")
+	if !*includeDeployments && !*includeStatefulSets && !*includeDaemonSets && !*checkUnhealthySTRUCT && !*fluxCheckAndList && !*fluxKustomizations && !*fluxHelmReleases {
+		fmt.Println("No output selected. Use --getDeployments, --getStatefulSets, --getDaemonSets, --getUnhealthyPods, --getFlux, --getFluxKustomizations, or --getFluxHelmReleases.")
 		fmt.Println("Optional: --formatOutput=json|yaml - yaml is default")
 		fmt.Println("Optional: --namespace=<namespace> - all namespaces is default")
 		return
