@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/nexthink/k8shc/cmd/cron"
 	"github.com/nexthink/k8shc/cmd/flux"
 	"github.com/nexthink/k8shc/cmd/kubeclient"
 	"github.com/nexthink/k8shc/cmd/pods"
@@ -25,6 +26,7 @@ func main() {
 	fluxCheckAndList := flag.Bool("getFlux", false, "Check Flux resources, both Kustomizations and HelmReleases (default: false)")
 	fluxKustomizations := flag.Bool("getFluxKustomizations", false, "Check Flux Kustomizations only (default: false)")
 	fluxHelmReleases := flag.Bool("getFluxHelmReleases", false, "Check Flux HelmReleases only (default: false)")
+	getCronJobs := flag.Bool("getCronJobs", false, "Check CronJobs (default: false)")
 	outputFormat := flag.String("outputFormat", "yaml", "Outpout format: json or yaml(default)")
 
 	flag.Parse()
@@ -55,9 +57,12 @@ func main() {
 	if *checkUnhealthySTRUCT {
 		pods.ListUnhealthySTRUCT(client, *namespace, *outputFormat)
 	}
+	if *getCronJobs {
+		cron.ListCronJobs(client, *namespace, *outputFormat)
+	}
 
-	if !*includeDeployments && !*includeStatefulSets && !*includeDaemonSets && !*checkUnhealthySTRUCT && !*fluxCheckAndList && !*fluxKustomizations && !*fluxHelmReleases {
-		fmt.Println("No output selected. Use --getDeployments, --getStatefulSets, --getDaemonSets, --getUnhealthyPods, --getFlux, --getFluxKustomizations, or --getFluxHelmReleases.")
+	if !*getCronJobs && !*includeDeployments && !*includeStatefulSets && !*includeDaemonSets && !*checkUnhealthySTRUCT && !*fluxCheckAndList && !*fluxKustomizations && !*fluxHelmReleases {
+		fmt.Println("No output selected. Use --getDeployments, --getStatefulSets, --getDaemonSets, --getUnhealthyPods, --getFlux, --getFluxKustomizations, --getFluxHelmReleases, or --getCronJobs.")
 		fmt.Println("Optional: --formatOutput=json|yaml - yaml is default")
 		fmt.Println("Optional: --namespace=<namespace> - all namespaces is default")
 		return
